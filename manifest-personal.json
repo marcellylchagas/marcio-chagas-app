@@ -1,0 +1,13 @@
+{
+  "name": "Márcio Chagas · Painel",
+  "short_name": "Painel",
+  "description": "Painel do personal",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08080a",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "logo-personal.png", "sizes": "any", "type": "image/png", "purpose": "any" }
+  ]
+}

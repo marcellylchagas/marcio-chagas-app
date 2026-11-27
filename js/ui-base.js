@@ -204,6 +204,15 @@ function registrarPagamento(a){
 // Cada endereço abre uma parte do app: o endereço com "personal" abre só o painel do personal;
 // os demais abrem só a área da aluna (o painel do personal não aparece para elas).
 const SITE = /personal/i.test(location.hostname) ? 'personal' : 'aluna';
+// Nome, ícone e título do app mudam conforme o endereço (aluna ou personal).
+(function identidadeDoApp(){
+  const p = SITE === 'personal';
+  document.title = p ? 'Painel do personal · Márcio Chagas' : 'Aluna · Márcio Chagas';
+  const ajustar = (sel, attr, val) => { const el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
+  ajustar('link[rel="manifest"]', 'href', p ? 'manifest-personal.json' : 'manifest.json');
+  ajustar('link[rel="apple-touch-icon"]', 'href', p ? 'logo-personal.png' : 'logo.png');
+  ajustar('meta[name="apple-mobile-web-app-title"]', 'content', p ? 'Painel' : 'Aluna');
+})();
 function areaAtual(){
   if (SITE === 'personal') return 'personal';
   const h = location.hash.replace('#','');
