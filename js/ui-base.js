@@ -284,11 +284,6 @@ function renderInicio(){
           <span class="muted small">Veja seus treinos, medidas, aulas e mensagens.</span>
           <span class="btn sm">Entrar</span>
         </a>
-        <a class="card escolha" href="#personal">
-          <strong>Sou o personal</strong>
-          <span class="muted small">Gerencie alunas, treinos, agenda e financeiro.</span>
-          <span class="btn sm ghost">Entrar</span>
-        </a>
       </div>
     </div>`;
 }
