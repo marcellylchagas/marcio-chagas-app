@@ -37,7 +37,7 @@ function renderPersonalBase(){
   const el = document.getElementById('view-personal');
   if (!db.sessaoPersonal){ el.innerHTML = loginPersonalHTML(); return; }
   const tabs = [['visao','Visão geral'],['alunas','Alunas'],['treinos','Treinos'],['agenda','Agenda'],['fin','Financeiro'],['evo','Evolução'],['msgs','Mensagens'],['rel','Relatório']];
-  const conteudo = { visao: visaoHTML, alunas: alunasHTML, treinos: treinosHTML, agenda: agendaPersonalHTML,
+  const conteudo = { visao: visaoHTML, alunas: alunasHTML, ficha: fichaHTML, treinos: treinosHTML, agenda: agendaPersonalHTML,
     fin: finHTML, evo: evoPersonalHTML, msgs: mensagensPersonalHTML, rel: relatorioHTML }[tabP]();
 
   el.innerHTML = `
@@ -121,30 +121,41 @@ function alunasHTML(){
     <div class="toolbar">
       <h2>Alunas</h2>
       <div class="actions">${viewToggle('alunas')}<button class="btn sm" onclick="abrirCadastro()">Nova aluna</button></div>
-    </div>`;
+    </div>
+    <input type="search" class="busca-aluna" placeholder="Buscar aluna por nome, e-mail ou telefone" aria-label="Buscar aluna" value="${esc(modo.busca || '')}" oninput="filtrarAlunas(this.value)" style="width:100%;margin:0 0 12px">`;
+  return cabecalho + `<div id="corpoAlunas">${corpoAlunas()}</div>`;
+}
+function filtrarAlunas(v){
+  modo.busca = v;
+  document.getElementById('corpoAlunas').innerHTML = corpoAlunas();
+}
+function corpoAlunas(){
+  const q = (modo.busca || '').trim().toLowerCase();
+  const lista = db.alunas.filter(a => !q || [a.nome, a.email, a.telefone].some(c => String(c || '').toLowerCase().includes(q)));
+  if (!db.alunas.length) return '<p class="muted small">Nenhuma aluna cadastrada ainda.</p>';
+  if (!lista.length) return `<p class="muted small">Nenhuma aluna encontrada para "${esc(modo.busca)}".</p>`;
   if (modo.alunas === 'kanban'){
     const colunas = [['Em dia', a => a.status === 'Pago'], ['Pendente', a => a.status === 'Pendente'], ['Atrasado', a => a.status === 'Atrasado']];
-    return cabecalho + `<div class="kanban">${colunas.map(([titulo, filtro]) => {
-      const itens = db.alunas.filter(filtro);
+    return `<div class="kanban">${colunas.map(([titulo, filtro]) => {
+      const itens = lista.filter(filtro);
       return `<div class="kcol"><div class="kcol-h"><span>${titulo}</span><span class="kcount">${itens.length}</span></div>
         ${itens.map(a => `
           <div class="kcard"><strong>${esc(a.nome)}</strong>
             <span class="muted small">${esc(a.plano)} · ${brl(a.valor)} · vence ${textoPrazo(diasAte(a.venc))}</span>
             <div class="acoes">
-              <button class="btn ghost sm" onclick="abrirTreinosDe(${a.id})">Ficha</button>
+              <button class="btn ghost sm" onclick="abrirFicha(${a.id})">Ficha</button>
               <button class="btn ghost sm" onclick="abrirCadastro(${a.id})">Editar</button>
               ${a.telefone ? `<a class="btn wpp sm" href="${esc(linkWhats(a))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
             </div></div>`).join('') || '<p class="kvazio">Ninguém nesta coluna.</p>'}
       </div>`;
     }).join('')}</div>`;
   }
-  if (!db.alunas.length) return cabecalho + '<p class="muted small">Nenhuma aluna cadastrada ainda.</p>';
-  return cabecalho + `<div class="lista">${db.alunas.map(a => `
+  return `<div class="lista">${lista.map(a => `
     <div class="item">
       <div class="info"><strong>${esc(a.nome)}</strong><span class="muted small">${esc(a.email)} · ${esc(a.plano)} · ${brl(a.valor)}</span>
         <div style="margin-top:4px">${pill(a.status)}</div></div>
       <div class="acoes">
-        <button class="btn ghost sm" onclick="abrirTreinosDe(${a.id})">Ficha</button>
+        <button class="btn ghost sm" onclick="abrirFicha(${a.id})">Ficha</button>
         <button class="btn ghost sm" onclick="abrirAnamnese(${a.id})">Anamnese</button>
         <button class="btn ghost sm" onclick="abrirCadastro(${a.id})">Editar</button>
         ${a.telefone ? `<a class="btn wpp sm" href="${esc(linkWhats(a))}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
@@ -218,8 +229,8 @@ async function salvarCadastro(ev, id){
     if (senha.length < 8){ toast('A senha precisa ter pelo menos 8 caracteres'); return; }
     const { data, error } = await sb.functions.invoke('criar-aluna', { body: { ...dados, email, senha } });
     if (error || !data || !data.ok){ toast(await motivoErroFuncao(error, data)); return; }
-    db.editId = data.aluna_id;
     closeModal(); await recarregar();
+    abrirFicha(data.aluna_id);
     toast('Aluna cadastrada. Envie a ela o e-mail e a senha.');
   }
 }
@@ -326,7 +337,77 @@ async function salvarMeta(ev, id){
 function setDiaP(d){ diaP = d; renderPersonal(); }
 function setSemP(n){ semP = n; renderPersonal(); }
 function trocarAluna(id){ db.editId = Number(id); renderPersonal(); }
-function abrirTreinosDe(id){ db.editId = id; modo.treinos = 'lista'; tabP = 'treinos'; renderPersonal(); }
+function abrirTreinosDe(id){ abrirFicha(id, 'treino'); }
+// Ficha da aluna: tudo dela em subabas (dados, treino, anamnese, agenda e financeiro).
+function abrirFicha(id, aba='dados'){ db.editId = id; modo.ficha = aba; modo.treinos = 'lista'; tabP = 'ficha'; renderPersonal(); }
+function setFicha(aba){ modo.ficha = aba; renderPersonal(); }
+function fichaHTML(){
+  const a = db.alunas.find(x => x.id === db.editId);
+  if (!a){ tabP = 'alunas'; return alunasHTML(); }
+  const abas = [['dados','Dados'],['treino','Treino'],['anamnese','Anamnese'],['agenda','Agenda'],['fin','Financeiro']];
+  const aba = modo.ficha || 'dados';
+  const corpo = { dados: () => fichaDadosHTML(a), treino: () => treinosHTML(), anamnese: () => fichaAnamneseHTML(a),
+    agenda: () => fichaAgendaHTML(a), fin: () => fichaFinHTML(a) }[aba]();
+  return `
+    <div class="toolbar">
+      <div><button class="link" onclick="setTabP('alunas')">← Voltar para alunas</button>
+        <h2 style="margin-top:4px">${esc(a.nome)}</h2></div>
+      <div class="actions">${pill(a.status)}</div>
+    </div>
+    ${tabsHTML(abas, aba, 'setFicha')}
+    <div style="margin-top:14px">${corpo}</div>`;
+}
+function fichaDadosHTML(a){
+  const linha = (rot, val) => `<div class="campo"><span>${rot}</span><p>${val}</p></div>`;
+  const nasc = a.nasc ? a.nasc.split('-').reverse().join('/') : '';
+  const meta = a.meta ? `${esc(a.meta.peso)} kg até ${esc(a.meta.prazo.split('-').reverse().join('/'))}` : '';
+  return `
+    <div class="actions" style="margin-bottom:12px">
+      <button class="btn sm" onclick="abrirCadastro(${a.id})">Editar cadastro</button>
+      <button class="btn ghost sm" onclick="editarMeta(${a.id})">Meta de peso</button>
+    </div>
+    ${linha('E-mail de acesso', esc(a.email) || '—')}
+    ${linha('Telefone', a.telefone ? `<a href="${esc(linkWhats(a))}" target="_blank" rel="noopener">${esc(a.telefone)}</a>` : '—')}
+    ${linha('Data de nascimento', nasc || '—')}
+    ${linha('Objetivo', esc(a.objetivo) || '—')}
+    ${linha('Plano', esc(a.plano) || '—')}
+    ${linha('Valor da mensalidade', brl(a.valor))}
+    ${linha('Dia do vencimento', a.venc ? `Dia ${diaDoVenc(a.venc)}` : '—')}
+    ${linha('Início do ciclo', a.inicioCiclo ? a.inicioCiclo.split('-').reverse().join('/') : '—')}
+    ${linha('Meta de peso', meta || '—')}
+    ${linha('Observações', esc(a.obs) || '—')}`;
+}
+function fichaAnamneseHTML(a){
+  if (!a.anamnese) return `
+    <p class="muted small">Esta aluna ainda não tem anamnese.</p>
+    <div class="actions" style="margin-top:10px"><button class="btn sm" onclick="abrirAnamnese(${a.id})">Preencher anamnese</button></div>`;
+  return `
+    <p class="muted small">Preenchida em ${esc(a.anamnese.data)}</p>
+    <div style="margin-top:8px">${anamneseView(a.anamnese)}</div>
+    <div class="actions" style="margin-top:12px">
+      <button class="btn danger sm" onclick="confirmarExcluirAnamnese(${a.id})">Excluir</button>
+      <button class="btn sm" onclick="abrirAnamnese(${a.id}, true)">Editar</button>
+    </div>`;
+}
+function fichaAgendaHTML(a){
+  const aulas = db.agenda.filter(x => x.aluna === a.id);
+  return `
+    <div class="toolbar"><h2>Aulas de ${esc(a.nome)}</h2><div class="actions"><button class="btn sm" onclick="abrirAgenda(null, ${a.id})">Nova aula</button></div></div>
+    <div class="lista">${aulas.map(x => `
+      <div class="item">
+        <div class="info"><strong>${esc(x.dia)} · ${esc(x.hora)}</strong></div>
+        <div class="acoes">${pillAgenda(x.status)}${botoesAgenda(x)}</div>
+      </div>`).join('') || '<div class="item muted">Nenhuma aula agendada para esta aluna.</div>'}</div>`;
+}
+function fichaFinHTML(a){
+  return `
+    <div class="lista"><div class="item">
+      <div class="info"><strong>${brl(a.valor)} · ${esc(a.plano)}</strong>
+        <span class="muted small">Vence dia ${diaDoVenc(a.venc)} (${a.status === 'Pago' ? 'quitada' : textoPrazo(diasAte(a.venc))}) · ${a.recorrente ? 'renovação automática' : 'renovação manual'}</span></div>
+      <div>${pill(a.status)}</div>
+    </div></div>
+    <div class="actions" style="margin-top:10px">${botoesFin(a)}</div>`;
+}
 async function salvarInicioCiclo(){
   const a = db.alunas.find(x => x.id === db.editId);
   const valor = document.getElementById('inicioCicloInp').value || null;
@@ -342,8 +423,9 @@ async function salvarAlteracoesTreino(){
   await recarregar(); toast('Treino salvo');
 }
 function treinosHTML(){
-  const cabecalho = `<div class="toolbar"><h2>Treinos</h2><div class="actions">${viewToggle('treinos')}</div></div>`;
-  if (modo.treinos === 'kanban') return cabecalho + treinosKanban();
+  const naFicha = tabP === 'ficha';
+  const cabecalho = `<div class="toolbar"><h2>${naFicha ? 'Treino da semana' : 'Treinos'}</h2>${naFicha ? '' : `<div class="actions">${viewToggle('treinos')}</div>`}</div>`;
+  if (modo.treinos === 'kanban' && !naFicha) return cabecalho + treinosKanban();
   const a = db.alunas.find(x => x.id === db.editId) || db.alunas[0];
   if (!a) return cabecalho + '<p class="muted small">Cadastre uma aluna para montar treinos.</p>';
   const lista = a.dias[diaP] || [];
@@ -371,7 +453,7 @@ function treinosHTML(){
   return cabecalho + `
     <div class="card-title"><h3>${esc(a.nome)}</h3><span class="muted small">Semana ${semanaAtual(a)} do ciclo</span></div>
     <div class="form" style="margin-top:0">
-      ${seletorAluna('trocarAluna')}
+      ${tabP === 'ficha' ? '' : seletorAluna('trocarAluna')}
       <label class="fl">Início do ciclo<input type="date" id="inicioCicloInp" value="${esc(a.inicioCiclo)}" onchange="salvarInicioCiclo()"></label>
       <div class="actions" style="align-self:end"><button class="btn sm" type="button" onclick="salvarInicioCiclo()">Salvar início</button></div>
     </div>
@@ -725,9 +807,9 @@ function cardAgenda(x){
   return `<div class="kcard"><strong>${esc(x.dia)} · ${esc(x.hora)}</strong><span class="muted small">${esc(nomeAluna(x.aluna))}</span>
     <div class="acoes">${botoesAgenda(x)}</div></div>`;
 }
-function abrirAgenda(id){
+function abrirAgenda(id, alunaPre){
   const x = id ? db.agenda.find(y => y.id === id) : null;
-  const opcoes = db.alunas.map(a => `<option value="${a.id}" ${x && x.aluna === a.id ? 'selected' : ''}>${esc(a.nome)}</option>`).join('');
+  const opcoes = db.alunas.map(a => `<option value="${a.id}" ${(x ? x.aluna : alunaPre) === a.id ? 'selected' : ''}>${esc(a.nome)}</option>`).join('');
   openModal(`
     <h3>${x ? 'Editar aula' : 'Nova aula'}</h3>
     <form class="form" onsubmit="salvarAgenda(event, ${x ? x.id : 'null'})">
