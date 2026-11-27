@@ -43,7 +43,7 @@ function renderPersonalBase(){
   el.innerHTML = `
     <div class="panel-top">
       <div><p class="eyebrow">Painel do personal</p><h1>Márcio Chagas</h1></div>
-      <button class="btn ghost sm" onclick="sairPersonal()">Sair</button>
+      <div class="acoes-topo">${botaoAvisosHTML()}<button class="btn ghost sm" onclick="sairPersonal()">Sair</button></div>
     </div>
     ${tabsHTML(tabs, tabP, 'setTabP')}
     <div class="card">${conteudo}</div>`;

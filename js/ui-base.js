@@ -360,7 +360,7 @@ function renderAlunaBase(){
   el.innerHTML = `
     <div class="panel-top">
       <div><p class="eyebrow">Painel da aluna</p><h1>Olá, ${esc(a.nome.split(' ')[0])}</h1></div>
-      <button class="btn ghost sm" onclick="sair()">Sair</button>
+      <div class="acoes-topo">${botaoAvisosHTML()}<button class="btn ghost sm" onclick="sair()">Sair</button></div>
     </div>
     ${lembreteHTML(a)}
     ${tabsHTML(tabs, tabA, 'setTabA')}
