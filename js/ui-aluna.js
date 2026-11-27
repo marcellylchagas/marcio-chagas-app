@@ -90,7 +90,7 @@ function pagHTML(a){
     <h2>Mensalidade</h2>
     <div class="lista" style="margin-top:10px">
       <div class="item"><div class="info"><strong>Plano ${esc(a.plano)}</strong><span class="muted small">${a.recorrente ? 'Renovação automática' : 'Renovação manual'}</span></div></div>
-      <div class="item"><div class="info"><strong>${brl(a.valor)}</strong><span class="muted small">Vencimento ${esc(a.venc)} · ${pago ? 'quitada' : textoPrazo(diasAte(a.venc))}</span></div><div>${pill(a.status)}</div></div>
+      <div class="item"><div class="info"><strong>${brl(a.valor)}</strong><span class="muted small">Vencimento dia ${diaDoVenc(a.venc)} · ${pago ? 'quitada' : textoPrazo(diasAte(a.venc))}</span></div><div>${pill(a.status)}</div></div>
     </div>
     <div style="margin-top:14px">${pago
       ? '<p class="ok-txt">Mensalidade paga. Obrigada!</p>'

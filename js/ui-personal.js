@@ -169,7 +169,7 @@ function abrirCadastro(id){
       <label class="fl">Objetivo<select name="objetivo">${sel(OBJETIVOS, a ? a.objetivo : '')}</select></label>
       <label class="fl">Plano<select name="plano">${sel(PLANOS, a ? a.plano : 'Mensal')}</select></label>
       <label class="fl">Valor (R$)<input name="valor" type="number" step="0.01" min="0" required value="${a ? a.valor : ''}" placeholder="0,00"></label>
-      <label class="fl">Vencimento (dd/mm)<input name="venc" required maxlength="5" value="${v('venc')}" placeholder="dd/mm"></label>
+      <label class="fl">Dia do vencimento (1 a 31)<input name="venc" type="number" min="1" max="31" required value="${a ? diaDoVenc(a.venc) : ''}" placeholder="Ex.: 10"></label>
       <label class="fl full">Observações<textarea name="obs" placeholder="Informações gerais sobre a aluna">${v('obs')}</textarea></label>
       <label class="check"><input type="checkbox" name="recorrente" ${a && a.recorrente ? 'checked' : ''}> Mensalidade automática (renova para o próximo mês ao pagar)</label>
       <div class="form-actions">
@@ -198,9 +198,11 @@ async function salvarCadastro(ev, id){
   const f = new FormData(ev.target);
   const nome = String(f.get('nome')).trim();
   const email = String(f.get('email')).trim().toLowerCase();
-  const venc = String(f.get('venc')).trim();
+  const dia = Number(f.get('venc'));
   const valor = Number(f.get('valor'));
-  if (!/^\d{2}\/\d{2}$/.test(venc)){ toast('Vencimento no formato dd/mm'); return; }
+  if (!(Number.isInteger(dia) && dia >= 1 && dia <= 31)){ toast('Informe o dia do vencimento (de 1 a 31)'); return; }
+  const atual = id ? db.alunas.find(x => x.id === id) : null;
+  const venc = atual && diaDoVenc(atual.venc) === dia ? atual.venc : proximoVenc(dia);
   if (!(valor >= 0)){ toast('Informe um valor válido'); return; }
   const dados = {
     nome, telefone: String(f.get('telefone') || '').trim(), nasc: f.get('nasc') || null,
@@ -791,7 +793,7 @@ function finHTML(){
       const itens = db.alunas.filter(filtro);
       return `<div class="kcol"><div class="kcol-h"><span>${titulo}</span><span class="kcount">${itens.length}</span></div>
         ${itens.map(a => `<div class="kcard"><strong>${esc(a.nome)}</strong>
-          <span class="muted small">${brl(a.valor)} · vence ${esc(a.venc)}</span>
+          <span class="muted small">${brl(a.valor)} · vence dia ${diaDoVenc(a.venc)}</span>
           <div class="acoes">${botoesFin(a)}</div></div>`).join('') || '<p class="kvazio">Nenhuma mensalidade.</p>'}
       </div>`;
     }).join('')}</div>`;
@@ -799,7 +801,7 @@ function finHTML(){
     corpo = `<div class="lista">${db.alunas.map(a => `
       <div class="item">
         <div class="info"><strong>${esc(a.nome)}</strong>
-          <span class="muted small">Vence ${esc(a.venc)} (${a.status === 'Pago' ? 'quitada' : textoPrazo(diasAte(a.venc))}) · ${brl(a.valor)}</span>
+          <span class="muted small">Vence dia ${diaDoVenc(a.venc)} (${a.status === 'Pago' ? 'quitada' : textoPrazo(diasAte(a.venc))}) · ${brl(a.valor)}</span>
           <div style="margin-top:4px">${pill(a.status)}</div></div>
         <div class="acoes">${botoesFin(a)}</div>
       </div>`).join('') || '<div class="item muted">Nenhuma aluna cadastrada.</div>'}</div>`;
@@ -859,7 +861,7 @@ function relatorioHTML(){
         ${evolucao ? `<table class="tbl"><tbody>${evolucao}</tbody></table>` : '<p class="muted small">Registre pelo menos duas medidas para ver a evolução.</p>'}
       </div>
       <div class="rel-sec"><h3>Meta</h3><p>${esc(meta)}</p></div>
-      <div class="rel-sec"><h3>Mensalidade</h3><p>${brl(a.valor)} · vencimento ${esc(a.venc)} · ${esc(a.status)}${a.recorrente ? ' · automática' : ''}</p></div>
+      <div class="rel-sec"><h3>Mensalidade</h3><p>${brl(a.valor)} · vencimento dia ${diaDoVenc(a.venc)} · ${esc(a.status)}${a.recorrente ? ' · automática' : ''}</p></div>
     </div>`;
 }
 

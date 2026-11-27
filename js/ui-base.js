@@ -35,6 +35,16 @@ function parseVenc(v){
   const p = String(v).split('/').map(Number);
   return new Date(p[2] || new Date().getFullYear(), p[1]-1, p[0]);
 }
+// Mensalidade: a tela mostra só o dia do mês. A data completa (dd/mm/aaaa) fica guardada para cálculos.
+function diaDoVenc(v){ return Number(String(v || '').split('/')[0]) || ''; }
+function proximoVenc(dia){
+  const hoje = new Date(); hoje.setHours(0,0,0,0);
+  let y = hoje.getFullYear(), m = hoje.getMonth();
+  const dataNoMes = (ano, mes) => new Date(ano, mes, Math.min(dia, new Date(ano, mes + 1, 0).getDate()));
+  if (dataNoMes(y, m) < hoje){ m++; if (m > 11){ m = 0; y++; } }
+  const d = dataNoMes(y, m);
+  return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + d.getFullYear();
+}
 function diasAte(v){
   const hoje = new Date(); hoje.setHours(0,0,0,0);
   return Math.round((parseVenc(v) - hoje) / 864e5);
