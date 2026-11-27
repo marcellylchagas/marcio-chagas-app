@@ -370,7 +370,7 @@ function treinosHTML(){
     <div class="card-title"><h3>${esc(a.nome)}</h3><span class="muted small">Semana ${semanaAtual(a)} do ciclo</span></div>
     <div class="form" style="margin-top:0">
       ${seletorAluna('trocarAluna')}
-      <label class="fl">Início do ciclo<input type="date" id="inicioCicloInp" value="${esc(a.inicioCiclo)}"></label>
+      <label class="fl">Início do ciclo<input type="date" id="inicioCicloInp" value="${esc(a.inicioCiclo)}" onchange="salvarInicioCiclo()"></label>
       <div class="actions" style="align-self:end"><button class="btn sm" type="button" onclick="salvarInicioCiclo()">Salvar início</button></div>
     </div>
     <p class="muted small" style="margin-top:8px">Treinos esta semana: ${r.semana} · neste mês: ${r.mes}.</p>
@@ -428,12 +428,14 @@ function preencherExercicio(sel){
   const it = db.biblioteca.find(x => x.id === Number(sel.value));
   if (it) sel.form.nome.value = it.nome;
 }
-// Séries, reps e cargas ficam só na tela até clicar em "Salvar alterações do treino".
-function editarSerie(i, campo, v){
+// Séries, reps e cargas são gravadas assim que o campo perde o foco (e também pelo botão).
+async function editarSerie(i, campo, v){
   const a = db.alunas.find(x => x.id === db.editId);
   const s = a.dias[diaP][i].semanas[semP-1];
   s[campo] = campo === 'series' ? Number(v) : v;
-  toast('Alteração pendente. Clique em "Salvar alterações do treino" para gravar.');
+  const { error } = await gravarDia(a.id, diaP);
+  if (error){ toast('Não foi possível salvar a alteração'); console.error(error); return; }
+  toast('Salvo');
 }
 async function addExercicio(ev){
   ev.preventDefault();
