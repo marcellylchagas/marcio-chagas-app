@@ -191,9 +191,13 @@ function registrarPagamento(a){
 }
 
 /* ============ NOTIFICAÇÕES (só dentro dos painéis) ============ */
+// Cada endereço abre uma parte do app: o endereço com "personal" abre só o painel do personal;
+// os demais abrem só a área da aluna (o painel do personal não aparece para elas).
+const SITE = /personal/i.test(location.hostname) ? 'personal' : 'aluna';
 function areaAtual(){
+  if (SITE === 'personal') return 'personal';
   const h = location.hash.replace('#','');
-  return h === 'personal' || h === 'aluna' ? h : 'inicio';
+  return h === 'aluna' ? 'aluna' : 'inicio';
 }
 function papelAtual(){
   if (areaAtual() === 'personal') return 'personal';
