@@ -262,6 +262,7 @@ function route(){
   document.getElementById('view-aluna').hidden = area !== 'aluna';
   document.getElementById('view-personal').hidden = area !== 'personal';
   document.querySelectorAll('.seg-area a').forEach(a => a.classList.toggle('on', a.dataset.v === area));
+  document.querySelector('.seg-area').style.display = area === 'inicio' ? 'none' : '';
   fecharNotif();
   render();
 }
