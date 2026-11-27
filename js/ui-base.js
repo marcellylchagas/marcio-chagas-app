@@ -210,7 +210,7 @@ const SITE = /personal/i.test(location.hostname) ? 'personal' : 'aluna';
   document.title = p ? 'Painel do personal · Márcio Chagas' : 'Aluna · Márcio Chagas';
   const ajustar = (sel, attr, val) => { const el = document.querySelector(sel); if (el) el.setAttribute(attr, val); };
   ajustar('link[rel="manifest"]', 'href', p ? 'manifest-personal.json' : 'manifest.json');
-  ajustar('link[rel="apple-touch-icon"]', 'href', p ? 'logo-personal.png' : 'logo.png');
+  ajustar('link[rel="apple-touch-icon"]', 'href', p ? 'icon-personal-180.png' : 'icon-180.png');
   ajustar('meta[name="apple-mobile-web-app-title"]', 'content', p ? 'Painel' : 'Aluna');
 })();
 function areaAtual(){
