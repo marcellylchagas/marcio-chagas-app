@@ -25,13 +25,14 @@ function avisosPrecisamDeTelaInicial(){
 
 function botaoAvisosHTML(){
   if (!AVISOS_OK) return '';
-  if (SITE === 'personal'){
-    return `<button class="btn ghost sm" onclick="avisarNovaAtualizacao()">Avisar atualização</button>`;
-  }
-  if (Notification.permission === 'granted') return '';
-  const dica = avisosPrecisamDeTelaInicial()
+  const ativados = Notification.permission === 'granted';
+  const ativar = ativados ? '' : `<button class="btn sm" onclick="ativarAvisos()">Ativar avisos no celular</button>`;
+  const dica = !ativados && avisosPrecisamDeTelaInicial()
     ? '<small class="muted">No iPhone, adicione o app à Tela de Início antes de ativar.</small>' : '';
-  return `<button class="btn sm" onclick="ativarAvisos()">Ativar avisos no celular</button>${dica}`;
+  if (SITE === 'personal'){
+    return `${ativar}${dica}<button class="btn ghost sm" onclick="avisarNovaAtualizacao()">Avisar atualização</button>`;
+  }
+  return `${ativar}${dica}`;
 }
 
 function chaveParaUint8(base64){
