@@ -1,0 +1,13 @@
+{
+  "name": "Márcio Chagas Personal Trainer",
+  "short_name": "Márcio Chagas",
+  "description": "Portal da aluna e painel do personal",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#08080a",
+  "theme_color": "#000000",
+  "icons": [
+    { "src": "logo.png", "sizes": "any", "type": "image/png", "purpose": "any" }
+  ]
+}
